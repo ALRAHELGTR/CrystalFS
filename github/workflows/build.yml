@@ -1,0 +1,26 @@
+name: Build Firmware
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.2.0
+      - name: Libs
+        run: arduino-cli lib install "LovyanGFX"
+      - name: Stage
+        run: |
+          mkdir -p sketch/CrystalFS
+          cp "$(find . -name 'CrystalFS.ino' | head -1)" sketch/CrystalFS/
+      - name: Compile
+        run: arduino-cli compile --fqbn "esp32:esp32:esp32:PartitionScheme=huge_app" --export-binaries sketch/CrystalFS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrystalFS-bin
+          path: sketch/CrystalFS/build/**/*.bin
